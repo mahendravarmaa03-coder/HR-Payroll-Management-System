@@ -2,6 +2,13 @@
 import { useState, useEffect } from "react";
 import API from "./api";
 import Employee from "./Employee";
+import Department from "./Department";
+import Attendance from "./Attendance";
+import LeaveManagement from "./LeaveManagement";
+import SalaryStructure from "./SalaryStructure";
+import Payroll from "./Payroll";
+import PayrollItems from "./PayrollItems";
+import Payslips from "./Payslips";
 import "./App.css";
 
 function App() {
@@ -21,15 +28,16 @@ function App() {
   const [payrollItemCount, setPayrollItemCount] = useState(0);
 
   const menuItems = [
-    "Dashboard",
-    "Employees",
-    "Departments",
-    "Attendance",
-    "Leave Management",
-    "Salary Structure",
-    "Payroll",
-    "Payslips",
-    "Holidays",
+    { name: "Dashboard", icon: "⌂" },
+    { name: "Employees", icon: "♟" },
+    { name: "Departments", icon: "▦" },
+    { name: "Attendance", icon: "▣" },
+    { name: "Leave Management", icon: "▤" },
+    { name: "Salary Structure", icon: "₹" },
+    { name: "Payroll", icon: "▧" },
+    { name: "Payroll Items", icon: "₹" },
+    { name: "Payslips", icon: "▤" },
+    { name: "Holidays", icon: "▣" },
   ];
 
   const handleLogin = async (e) => {
@@ -48,6 +56,7 @@ function App() {
       localStorage.setItem("token", data.token);
       localStorage.setItem("username", data.username);
       localStorage.setItem("role", data.role);
+      localStorage.setItem("userId", data.userId);
 
       setLoggedIn(true);
       setActivePage("Dashboard");
@@ -56,11 +65,11 @@ function App() {
 
       setError(
         err.response?.data?.message ||
-        (typeof err.response?.data === "string"
-          ? err.response.data
-          : null) ||
-        err.message ||
-        "Login failed"
+          (typeof err.response?.data === "string"
+            ? err.response.data
+            : null) ||
+          err.message ||
+          "Login failed"
       );
     } finally {
       setLoading(false);
@@ -71,16 +80,13 @@ function App() {
     if (!loggedIn) return;
 
     const token = localStorage.getItem("token");
-
-    const headers = {
-      Authorization: `Bearer ${token}`,
-    };
+    const headers = { Authorization: `Bearer ${token}` };
 
     const requests = [
       { url: "/employees", update: setEmployeeCount },
       { url: "/departments", update: setDepartmentCount },
       { url: "/attendance", update: setAttendanceCount },
-      { url: "/leaves", update: setLeaveCount },
+      { url: "/leave-requests", update: setLeaveCount },
       { url: "/salary-structures", update: setSalaryStructureCount },
       { url: "/payroll-runs", update: setPayrollRunCount },
       { url: "/payroll-items", update: setPayrollItemCount },
@@ -113,6 +119,7 @@ function App() {
     localStorage.removeItem("token");
     localStorage.removeItem("username");
     localStorage.removeItem("role");
+    localStorage.removeItem("userId");
 
     setLoggedIn(false);
     setActivePage("Dashboard");
@@ -127,123 +134,322 @@ function App() {
     setPayrollItemCount(0);
   };
 
-  const getPageDescription = () => {
-    const descriptions = {
-      Employees: "Manage employee details and information.",
-      Departments: "Manage company departments.",
-      Attendance: "View and manage employee attendance.",
-      "Leave Management": "Manage employee leave requests.",
-      "Salary Structure": "Manage employee salary structures.",
-      Payroll: "Manage payroll runs and payroll items.",
-      Payslips: "View and download employee payslips.",
-      Holidays: "Manage company holidays.",
-    };
+  const stats = [
+    {
+      title: "Total Employees",
+      value: employeeCount,
+      icon: "♟",
+      color: "blue",
+    },
+    {
+      title: "Departments",
+      value: departmentCount,
+      icon: "▦",
+      color: "purple",
+    },
+    {
+      title: "Attendance Today",
+      value: attendanceCount,
+      icon: "▣",
+      color: "green",
+    },
+    {
+      title: "Leave Requests",
+      value: leaveCount,
+      icon: "₹",
+      color: "orange",
+    },
+  ];
 
-    return descriptions[activePage] || "";
+  const descriptions = {
+    Employees: "Manage employee details and information.",
+    Departments: "Manage company departments.",
+    Attendance: "View and manage employee attendance.",
+    "Leave Management": "Manage employee leave requests.",
+    "Salary Structure": "Manage employee salary structures.",
+    Payroll: "Manage payroll runs.",
+    "Payroll Items": "Manage employee salary details and payroll calculations.",
+    Payslips: "View and download employee payslips.",
+    Holidays: "Manage company holidays.",
   };
 
   if (loggedIn) {
     return (
       <div className="dashboard">
         <aside className="sidebar">
-          <h2>HR & Payroll</h2>
-          <p className="admin-label">ADMIN PANEL</p>
+          <div className="brand">
+            <div className="brand-icon">♟</div>
+            <h2>HR & Payroll</h2>
+            <p>Management System</p>
+          </div>
 
-          <nav>
+          <p className="admin-label">MAIN MENU</p>
+
+          <nav className="sidebar-nav">
             {menuItems.map((item) => (
-              <a
-                key={item}
-                href="#"
-                className={activePage === item ? "active" : ""}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setActivePage(item);
-                }}
+              <button
+                key={item.name}
+                className={`nav-item ${
+                  activePage === item.name ? "active" : ""
+                }`}
+                onClick={() => setActivePage(item.name)}
               >
-                {item}
-              </a>
+                <span className="nav-icon">{item.icon}</span>
+                {item.name}
+              </button>
             ))}
           </nav>
 
           <button className="logout-btn" onClick={handleLogout}>
-            Logout
+            <span>⇥</span> Logout
           </button>
         </aside>
 
         <main className="dashboard-content">
-          <header className="dashboard-header">
-            <div>
-              <h1>{activePage}</h1>
-              <p>HR & Payroll Management System</p>
+          <header className="topbar">
+            <div className="topbar-search">
+              <span>⌕</span>
+              <input placeholder="Search employees, departments..." />
             </div>
 
             <div className="user-info">
-              <strong>{localStorage.getItem("username")}</strong>
-              <span>{localStorage.getItem("role")}</span>
+              <div className="notification-icon">♧</div>
+
+              <div className="user-avatar">
+                {(localStorage.getItem("username") || "A")
+                  .charAt(0)
+                  .toUpperCase()}
+              </div>
+
+              <div>
+                <strong>{localStorage.getItem("username")}</strong>
+                <span>{localStorage.getItem("role")}</span>
+              </div>
             </div>
           </header>
 
           {activePage === "Dashboard" ? (
-            <>
-              <h2 className="welcome-text">
-                Welcome, {localStorage.getItem("username")}!
-              </h2>
-
-              <div className="stats-grid">
-                <div className="stat-card">
-                  <h3>Total Employees</h3>
-                  <p>{employeeCount}</p>
+            <div className="dashboard-main">
+              <section className="welcome-banner">
+                <div>
+                  <span className="welcome-tag">ADMIN DASHBOARD</span>
+                  <h1>
+                    Welcome Back, {localStorage.getItem("username")}! 👋
+                  </h1>
+                  <p>
+                    Here's what's happening with your HR & Payroll today.
+                  </p>
                 </div>
 
-                <div className="stat-card">
-                  <h3>Departments</h3>
-                  <p>{departmentCount}</p>
+                <div className="welcome-art">👨‍💼</div>
+              </section>
+
+              <section className="stats-grid">
+                {stats.map((stat) => (
+                  <div className="stat-card" key={stat.title}>
+                    <div className={`stat-icon ${stat.color}`}>
+                      {stat.icon}
+                    </div>
+                    <div className="stat-info">
+                      <h3>{stat.value}</h3>
+                      <p>{stat.title}</p>
+                    </div>
+                    <span className="stat-arrow">↗</span>
+                  </div>
+                ))}
+              </section>
+
+              <section className="analytics-grid">
+                <div className="dashboard-panel employee-overview">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>▥ Employee Overview</h2>
+                      <p>Current employee records</p>
+                    </div>
+                    <span className="panel-menu">•••</span>
+                  </div>
+
+                  <div className="employee-chart">
+                    <div className="chart-circle">
+                      <div>
+                        <strong>{employeeCount}</strong>
+                        <span>Total</span>
+                      </div>
+                    </div>
+
+                    <div className="chart-legend">
+                      <p>
+                        <span className="legend-dot active-dot"></span>
+                        Employees
+                      </p>
+                      <strong>{employeeCount}</strong>
+
+                      <p>
+                        <span className="legend-dot inactive-dot"></span>
+                        Departments
+                      </p>
+                      <strong>{departmentCount}</strong>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="stat-card">
-                  <h3>Attendance</h3>
-                  <p>{attendanceCount}</p>
+                <div className="dashboard-panel payroll-overview">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>↗ Payroll Summary</h2>
+                      <p>Payroll activity overview</p>
+                    </div>
+                    <span className="panel-menu">•••</span>
+                  </div>
+
+                  <div className="payroll-number">
+                    <h1>{payrollRunCount}</h1>
+                    <p>Payroll Runs</p>
+                  </div>
+
+                  <div className="payroll-bars">
+                    {[35, 55, 45, 70, 60, 85, 75, 100].map(
+                      (height, index) => (
+                        <div
+                          key={index}
+                          className="payroll-bar"
+                          style={{ height: `${height}%` }}
+                        ></div>
+                      )
+                    )}
+                  </div>
+
+                  <p className="chart-caption">Payroll run records</p>
                 </div>
 
-                <div className="stat-card">
-                  <h3>Leave Requests</h3>
-                  <p>{leaveCount}</p>
+                <div className="dashboard-panel quick-actions">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>⭐ Quick Actions</h2>
+                      <p>Frequently used operations</p>
+                    </div>
+                  </div>
+
+                  <div className="action-grid">
+                    <button
+                      onClick={() => setActivePage("Employees")}
+                      className="action-btn purple-action"
+                    >
+                      ♟<span>Add Employee</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActivePage("Attendance")}
+                      className="action-btn teal-action"
+                    >
+                      ▣<span>Attendance</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActivePage("Payroll")}
+                      className="action-btn green-action"
+                    >
+                      ₹<span>Process Payroll</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActivePage("Payslips")}
+                      className="action-btn blue-action"
+                    >
+                      ▤<span>Generate Payslip</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <section className="bottom-grid">
+                <div className="dashboard-panel system-overview">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>▣ System Overview</h2>
+                      <p>Your HR management at a glance</p>
+                    </div>
+                  </div>
+
+                  <div className="overview-list">
+                    <div>
+                      <span>Salary Structures</span>
+                      <strong>{salaryStructureCount}</strong>
+                    </div>
+
+                    <div>
+                      <span>Payroll Runs</span>
+                      <strong>{payrollRunCount}</strong>
+                    </div>
+
+                    <div>
+                      <span>Payroll Items</span>
+                      <strong>{payrollItemCount}</strong>
+                    </div>
+
+                    <div>
+                      <span>Attendance Records</span>
+                      <strong>{attendanceCount}</strong>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="stat-card">
-                  <h3>Salary Structures</h3>
-                  <p>{salaryStructureCount}</p>
-                </div>
+                <div className="promo-card">
+                  <span>HR MANAGEMENT</span>
+                  <h2>Streamline Your HR Operations</h2>
+                  <p>
+                    Manage employees, payroll and attendance with ease.
+                  </p>
 
-                <div className="stat-card">
-                  <h3>Payroll Runs</h3>
-                  <p>{payrollRunCount}</p>
-                </div>
+                  <button onClick={() => setActivePage("Employees")}>
+                    Manage Employees →
+                  </button>
 
-                <div className="stat-card">
-                  <h3>Payroll Items</h3>
-                  <p>{payrollItemCount}</p>
+                  <div className="promo-decoration">✦</div>
                 </div>
-              </div>
-
-              <div className="dashboard-panel">
-                <h2>System Overview</h2>
-                <p>
-                  Welcome to the HR & Payroll Management System.
-                  Use the navigation menu to manage employees,
-                  attendance, leaves and payroll operations.
+              </section>
+            </div>
+          ) : activePage === "Employees" ? (
+            <div className="page-content">
+              <Employee />
+            </div>
+          ) : activePage === "Departments" ? (
+            <div className="page-content">
+              <Department />
+            </div>
+          ) : activePage === "Attendance" ? (
+            <div className="page-content">
+              <Attendance />
+            </div>
+          ) : activePage === "Leave Management" ? (
+            <div className="page-content">
+              <LeaveManagement />
+            </div>
+          ) : activePage === "Salary Structure" ? (
+            <div className="page-content">
+              <SalaryStructure />
+            </div>
+          ) : activePage === "Payroll" ? (
+            <div className="page-content">
+              <Payroll />
+            </div>
+          ) : activePage === "Payroll Items" ? (
+            <div className="page-content">
+              <PayrollItems />
+            </div>
+          ) : activePage === "Payslips" ? (
+            <div className="page-content">
+              <Payslips />
+            </div>
+          ) : (
+            <div className="page-content">
+              <div className="dashboard-panel placeholder-panel">
+                <h2>{activePage}</h2>
+                <p>{descriptions[activePage]}</p>
+                <p className="development-message">
+                  {activePage} page is ready for development.
                 </p>
               </div>
-            </>
-          ) : activePage === "Employees" ? (
-            <Employee />
-          ) : (
-            <div className="dashboard-panel">
-              <h2>{activePage}</h2>
-              <p>{getPageDescription()}</p>
-              <p style={{ marginTop: "15px" }}>
-                {activePage} page is ready for development.
-              </p>
             </div>
           )}
         </main>
@@ -254,13 +460,14 @@ function App() {
   return (
     <div className="login-container">
       <div className="login-card">
-        <div className="login-icon">HR</div>
+        <div className="login-icon">♟</div>
 
         <h1>HR & Payroll</h1>
         <p className="subtitle">Management System</p>
 
         <form onSubmit={handleLogin}>
           <label>Username</label>
+
           <input
             type="text"
             placeholder="Enter your username"
@@ -270,6 +477,7 @@ function App() {
           />
 
           <label>Password</label>
+
           <input
             type="password"
             placeholder="Enter your password"
@@ -278,14 +486,10 @@ function App() {
             required
           />
 
-          {error && (
-            <p style={{ color: "red", marginTop: "12px" }}>
-              {String(error)}
-            </p>
-          )}
+          {error && <p className="login-error">{String(error)}</p>}
 
           <button type="submit" disabled={loading}>
-            {loading ? "Logging in..." : "Login"}
+            {loading ? "Logging in..." : "Login →"}
           </button>
         </form>
 
