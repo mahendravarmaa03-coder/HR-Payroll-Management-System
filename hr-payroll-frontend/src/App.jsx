@@ -9,6 +9,7 @@ import SalaryStructure from "./SalaryStructure";
 import Payroll from "./Payroll";
 import PayrollItems from "./PayrollItems";
 import Payslips from "./Payslips";
+import Holidays from "./Holidays";
 import "./App.css";
 
 function App() {
@@ -440,6 +441,10 @@ function App() {
           ) : activePage === "Payslips" ? (
             <div className="page-content">
               <Payslips />
+            </div>
+          ) : activePage === "Holidays" ? (
+            <div className="page-content">
+              <Holidays />
             </div>
           ) : (
             <div className="page-content">
